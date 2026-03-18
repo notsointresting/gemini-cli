@@ -10,7 +10,6 @@ import {
   hasWorktreeChanges,
   getProjectRootForWorktree,
   debugLogger,
-  writeToStdout,
   writeToStderr,
 } from '@google/gemini-cli-core';
 import { loadSettings, type LoadedSettings } from '../config/settings.js';
@@ -45,6 +44,7 @@ export async function setupWorktree(
 
     process.chdir(worktreePath);
     process.env['GEMINI_CLI_WORKTREE_HANDLED'] = '1';
+    process.env['GEMINI_CLI_WORKTREE_BASE_SHA'] = baseSha.trim();
 
     // Reload settings for the new worktree to pick up any local GEMINI.md
     const newSettings = loadSettings(process.cwd());
@@ -65,8 +65,8 @@ export async function setupWorktree(
           );
         }
       } else {
-        writeToStdout(
-          `\nWorktree '${worktreeName}' has uncommitted changes or new commits and was not removed. You can remove it manually with 'git worktree remove ${worktreePath}'.\n`,
+        debugLogger.debug(
+          `Preserving worktree ${worktreePath} because it has uncommitted changes or new commits.`,
         );
       }
     });

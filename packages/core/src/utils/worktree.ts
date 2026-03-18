@@ -6,6 +6,7 @@
 
 import * as path from 'node:path';
 import { execa } from 'execa';
+import { debugLogger } from './debugLogger.js';
 
 export async function getProjectRootForWorktree(cwd: string): Promise<string> {
   try {
@@ -17,7 +18,10 @@ export async function getProjectRootForWorktree(cwd: string): Promise<string> {
 
     // The project root is the parent of the .git directory
     return path.dirname(absoluteGitDir);
-  } catch (_e) {
+  } catch (e: unknown) {
+    debugLogger.debug(
+      `Failed to get project root for worktree at ${cwd}: ${e instanceof Error ? e.message : String(e)}`,
+    );
     return cwd;
   }
 }
@@ -52,27 +56,33 @@ export async function hasWorktreeChanges(
   dirPath: string,
   baseSha?: string,
 ): Promise<boolean> {
-  const { stdout: status } = await execa('git', ['status', '--porcelain'], {
-    cwd: dirPath,
-  });
-  if (status.trim() !== '') {
-    return true;
-  }
-
-  if (baseSha) {
-    const { stdout: commits } = await execa(
-      'git',
-      ['rev-list', `${baseSha}..HEAD`],
-      {
-        cwd: dirPath,
-      },
-    );
-    if (commits.trim() !== '') {
+  try {
+    // 1. Check for uncommitted changes (index or working tree)
+    const { stdout: status } = await execa('git', ['status', '--porcelain'], {
+      cwd: dirPath,
+    });
+    if (status.trim() !== '') {
       return true;
     }
-  }
 
-  return false;
+    // 2. Check if the current commit has moved from the base
+    if (baseSha) {
+      const { stdout: currentSha } = await execa('git', ['rev-parse', 'HEAD'], {
+        cwd: dirPath,
+      });
+      if (currentSha.trim() !== baseSha) {
+        return true;
+      }
+    }
+
+    return false;
+  } catch (e: unknown) {
+    debugLogger.debug(
+      `Failed to check worktree changes at ${dirPath}: ${e instanceof Error ? e.message : String(e)}`,
+    );
+    // If any git command fails, assume the worktree is dirty to be safe.
+    return true;
+  }
 }
 
 export async function cleanupWorktree(
@@ -92,7 +102,10 @@ export async function cleanupWorktree(
       await execa('git', ['branch', '-D', branchName], {
         cwd: projectRoot,
       });
-    } catch {
+    } catch (e: unknown) {
+      debugLogger.debug(
+        `Failed to delete branch ${branchName}: ${e instanceof Error ? e.message : String(e)}`,
+      );
       // Ignore errors when deleting branch as it might not exist
     }
   }

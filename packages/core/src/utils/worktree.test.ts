@@ -128,15 +128,32 @@ describe('worktree utilities', () => {
       });
     });
 
-    it('should return false if git status --porcelain is empty', async () => {
-      vi.mocked(execa).mockResolvedValue({ stdout: '' } as never);
+    it('should return true if HEAD differs from baseSha', async () => {
+      vi.mocked(execa)
+        .mockResolvedValueOnce({ stdout: '' } as never) // status clean
+        .mockResolvedValueOnce({ stdout: 'different-sha' } as never); // HEAD moved
+
+      const hasChanges = await hasWorktreeChanges(expectedPath, 'base-sha');
+
+      expect(hasChanges).toBe(true);
+    });
+
+    it('should return false if status is clean and HEAD matches baseSha', async () => {
+      vi.mocked(execa)
+        .mockResolvedValueOnce({ stdout: '' } as never) // status clean
+        .mockResolvedValueOnce({ stdout: 'base-sha' } as never); // HEAD same
+
+      const hasChanges = await hasWorktreeChanges(expectedPath, 'base-sha');
+
+      expect(hasChanges).toBe(false);
+    });
+
+    it('should return true if any git command fails', async () => {
+      vi.mocked(execa).mockRejectedValue(new Error('git error'));
 
       const hasChanges = await hasWorktreeChanges(expectedPath);
 
-      expect(hasChanges).toBe(false);
-      expect(execa).toHaveBeenCalledWith('git', ['status', '--porcelain'], {
-        cwd: expectedPath,
-      });
+      expect(hasChanges).toBe(true);
     });
   });
 

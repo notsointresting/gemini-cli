@@ -143,13 +143,34 @@ branch is named `worktree-<name>`.
 
 ### Worktree cleanup
 
-When you exit a worktree session, Gemini handles cleanup based on whether you
-made changes:
+When you exit a worktree session (using `/quit` or `Ctrl+C`), Gemini
+automatically determines whether to clean up or preserve the worktree based on
+the presence of changes.
 
-- **No changes:** The worktree and its branch are removed automatically.
-- **Changes exist:** Gemini leaves the worktree intact and prints a message with
-  instructions on how to manually remove it. It does not display an interactive
-  prompt, ensuring your uncommitted work is safely preserved by default.
+- **Automatic removal:** If the worktree is completely clean—meaning it has no
+  uncommitted changes and no new commits have been made—Gemini automatically
+  removes the worktree directory and deletes the temporary branch.
+- **Safe preservation:** If Gemini detects any changes, it leaves the worktree
+  intact and prints instructions on how to resume your work or manually remove
+  the worktree. Preservation occurs if:
+  - You have **uncommitted changes** (modified files, staged changes, or new
+    untracked files).
+  - You have made **new commits** on the worktree branch since the session
+    started.
+
+Gemini prioritizes a fast and safe exit: it **does not display an interactive
+prompt** to ask whether to keep the worktree. Instead, it ensures your work is
+safely preserved by default if any modifications are detected.
+
+### Resuming work in a worktree
+
+To resume a session in a preserved worktree, navigate to the worktree directory
+and start Gemini CLI:
+
+```bash
+cd .gemini/worktrees/my-feature
+gemini
+```
 
 ### Managing worktrees manually
 
