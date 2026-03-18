@@ -159,51 +159,50 @@ describe('worktree utilities', () => {
 
   describe('cleanupWorktree', () => {
     it('should remove the worktree and delete the branch', async () => {
-      vi.mocked(execa).mockResolvedValue({ stdout: '' } as never);
+      vi.mocked(execa)
+        .mockResolvedValueOnce({
+          stdout: `worktree-${worktreeName}\n`,
+        } as never) // branch --show-current
+        .mockResolvedValueOnce({ stdout: '' } as never) // remove
+        .mockResolvedValueOnce({ stdout: '' } as never); // branch -D
 
       await cleanupWorktree(expectedPath, projectRoot);
 
-      expect(execa).toHaveBeenCalledTimes(2);
+      expect(execa).toHaveBeenCalledTimes(3);
       expect(execa).toHaveBeenNthCalledWith(
         1,
+        'git',
+        ['-C', expectedPath, 'branch', '--show-current'],
+        { cwd: projectRoot },
+      );
+      expect(execa).toHaveBeenNthCalledWith(
+        2,
         'git',
         ['worktree', 'remove', expectedPath, '--force'],
         { cwd: projectRoot },
       );
       expect(execa).toHaveBeenNthCalledWith(
-        2,
+        3,
         'git',
         ['branch', '-D', `worktree-${worktreeName}`],
         { cwd: projectRoot },
       );
     });
 
-    it('should throw if worktree removal fails', async () => {
-      vi.mocked(execa).mockRejectedValueOnce(new Error('remove failed'));
+    it('should handle branch discovery failure gracefully', async () => {
+      vi.mocked(execa)
+        .mockResolvedValueOnce({ stdout: '' } as never) // no branch found
+        .mockResolvedValueOnce({ stdout: '' } as never); // remove
 
-      await expect(cleanupWorktree(expectedPath, projectRoot)).rejects.toThrow(
-        'remove failed',
-      );
-    });
+      await cleanupWorktree(expectedPath, projectRoot);
 
-    it('should still attempt branch deletion even if worktree removal fails', async () => {
-      vi.mocked(execa).mockRejectedValueOnce(new Error('remove failed'));
-      vi.mocked(execa).mockResolvedValueOnce({ stdout: '' } as never);
-
-      await expect(cleanupWorktree(expectedPath, projectRoot)).rejects.toThrow(
-        'remove failed',
-      );
-
-      // Still attempted to remove worktree
+      expect(execa).toHaveBeenCalledTimes(2);
       expect(execa).toHaveBeenNthCalledWith(
-        1,
+        2,
         'git',
         ['worktree', 'remove', expectedPath, '--force'],
         { cwd: projectRoot },
       );
-      // Branch deletion isn't called if removal fails because it threw, wait!
-      // The implementation details might throw immediately. If it throws immediately, it won't call branch deletion.
-      // Let's refine this to expect it to throw.
     });
   });
 });

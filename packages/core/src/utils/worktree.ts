@@ -89,24 +89,39 @@ export async function cleanupWorktree(
   dirPath: string,
   projectRoot: string,
 ): Promise<void> {
-  // Extract name from dirPath to know which branch to delete
-  const name = path.basename(dirPath);
-  const branchName = `worktree-${name}`;
+  let branchName: string | undefined;
 
   try {
+    // 1. Discover the branch name associated with this worktree path
+    const { stdout } = await execa(
+      'git',
+      ['-C', dirPath, 'branch', '--show-current'],
+      {
+        cwd: projectRoot,
+      },
+    );
+    branchName = stdout.trim() || undefined;
+
+    // 2. Remove the worktree
     await execa('git', ['worktree', 'remove', dirPath, '--force'], {
       cwd: projectRoot,
     });
+  } catch (e: unknown) {
+    debugLogger.debug(
+      `Failed to remove worktree ${dirPath}: ${e instanceof Error ? e.message : String(e)}`,
+    );
   } finally {
-    try {
-      await execa('git', ['branch', '-D', branchName], {
-        cwd: projectRoot,
-      });
-    } catch (e: unknown) {
-      debugLogger.debug(
-        `Failed to delete branch ${branchName}: ${e instanceof Error ? e.message : String(e)}`,
-      );
-      // Ignore errors when deleting branch as it might not exist
+    // 3. Delete the branch if we found it
+    if (branchName) {
+      try {
+        await execa('git', ['branch', '-D', branchName], {
+          cwd: projectRoot,
+        });
+      } catch (e: unknown) {
+        debugLogger.debug(
+          `Failed to delete branch ${branchName}: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }
     }
   }
 }
