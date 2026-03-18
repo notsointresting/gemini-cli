@@ -98,50 +98,66 @@ Compatibility aliases:
 
 ## Parallel sessions with Git worktrees
 
-When working on multiple tasks at once, you need each Gemini session to have its
-own copy of the codebase so changes don't collide. Git worktrees solve this by
-creating separate working directories that each have their own files and branch,
-while sharing the same repository history.
+When working on multiple tasks at once, you can use Git worktrees to give each
+Gemini session its own copy of the codebase. Git worktrees create separate
+working directories that each have their own files and branch while sharing the
+same repository history. This prevents changes in one session from colliding
+with another.
 
-> **Note:** This is an experimental feature. To use it, you must enable it in
-> your settings:
+> **Note:** This is a preview feature currently under active development. Your
+> feedback is invaluable as we refine this feature. If you have ideas,
+> suggestions, or encounter issues:
 >
-> ```json
-> {
->   "experimental": {
->     "worktrees": true
->   }
-> }
-> ```
+> - [Open an issue] on GitHub.
+> - Use the **/bug** command within Gemini CLI to file an issue.
+
+Learn more in the official Git worktree
+[documentation](https://git-scm.com/docs/git-worktree).
+
+### How to enable Git worktrees
+
+Git worktrees are an experimental feature. You must enable them in your settings
+using the `/settings` command or by manually editing your `settings.json` file.
+
+1.  Use the `/settings` command.
+2.  In the **Experimental** category, set **Enable Git Worktrees Support** to
+    `true`.
+
+Alternatively, add the following to your `settings.json`:
+
+```json
+{
+  "experimental": {
+    "worktrees": true
+  }
+}
+```
+
+### How to use Git worktrees
 
 Use the `--worktree` (`-w`) flag to create an isolated worktree and start Gemini
-CLI in it. The value you pass becomes the worktree directory name and branch
-name:
+CLI in it.
 
-```bash
-# Start Gemini in a worktree named "feature-auth"
-# Creates .gemini/worktrees/feature-auth/ with a new branch
-gemini --worktree feature-auth
+- **Start with a specific name:** The value you pass becomes both the directory
+  name (within `.gemini/worktrees/`) and the branch name.
 
-# Start another session in a separate worktree
-gemini --worktree bugfix-123
-```
+  ```bash
+  gemini --worktree feature-auth
+  ```
 
-If you omit the name, Gemini generates a random one automatically:
+- **Start with a random name:** If you omit the name, Gemini generates a random
+  one automatically (for example, `worktree-a1b2c3d4`).
 
-```bash
-gemini --worktree
-```
-
-Worktrees are created at `<projectRoot>/.gemini/worktrees/<name>`. The worktree
-branch is named `worktree-<name>`.
+  ```bash
+  gemini --worktree
+  ```
 
 > **Note:** Remember to initialize your development environment in each new
 > worktree according to your project's setup. Depending on your stack, this
 > might include running dependency installation (`npm install`, `yarn`), setting
 > up virtual environments, or following your project's standard build process.
 
-### Worktree cleanup
+### How to exit a worktree session
 
 When you exit a worktree session (using `/quit` or `Ctrl+C`), Gemini
 automatically determines whether to clean up or preserve the worktree based on
@@ -151,8 +167,7 @@ the presence of changes.
   uncommitted changes and no new commits have been made—Gemini automatically
   removes the worktree directory and deletes the temporary branch.
 - **Safe preservation:** If Gemini detects any changes, it leaves the worktree
-  intact and prints instructions on how to resume your work or manually remove
-  the worktree. Preservation occurs if:
+  intact so your work is not lost. Preservation occurs if:
   - You have **uncommitted changes** (modified files, staged changes, or new
     untracked files).
   - You have made **new commits** on the worktree branch since the session
@@ -164,12 +179,15 @@ safely preserved by default if any modifications are detected.
 
 ### Resuming work in a worktree
 
+If a worktree was preserved because it contained changes, Gemini displays
+instructions on how to resume your work when you exit.
+
 To resume a session in a preserved worktree, navigate to the worktree directory
-and start Gemini CLI:
+and start Gemini CLI with the `--resume` flag:
 
 ```bash
-cd .gemini/worktrees/my-feature
-gemini
+cd .gemini/worktrees/feature-auth
+gemini --resume latest
 ```
 
 ### Managing worktrees manually
@@ -177,18 +195,16 @@ gemini
 For more control over worktree location and branch configuration, or to clean up
 a preserved worktree, you can use Git directly:
 
-```bash
-# Clean up a preserved worktree
-git worktree remove .gemini/worktrees/my-feature --force
-git branch -D worktree-my-feature
-
-# Create a worktree manually
-git worktree add ../project-feature-a -b feature-a
-cd ../project-feature-a && gemini
-```
-
-Learn more in the
-[official Git worktree documentation](https://git-scm.com/docs/git-worktree).
+- **Clean up a preserved worktree:**
+  ```bash
+  git worktree remove .gemini/worktrees/feature-auth --force
+  git branch -D worktree-feature-auth
+  ```
+- **Create a worktree manually:**
+  ```bash
+  git worktree add ../project-feature-a -b feature-a
+  cd ../project-feature-a && gemini
+  ```
 
 ## Managing sessions
 
@@ -300,3 +316,5 @@ becoming too large and expensive.
   across sessions.
 - Learn how to [Checkpoint](./checkpointing.md) your session state.
 - Check out the [CLI reference](./cli-reference.md) for all command-line flags.
+
+[Open an issue]: https://github.com/google-gemini/gemini-cli/issues
