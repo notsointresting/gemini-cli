@@ -50,12 +50,13 @@ export const SessionSummaryDisplay: React.FC<SessionSummaryDisplayProps> = ({
         `To resume work in this worktree: cd ${escapeShellArg(worktreeSettings.path, shell)} && gemini --resume ${escapedSessionId}\n` +
         `To remove manually: git worktree remove ${escapeShellArg(worktreeSettings.path, shell)}`;
     } else if (isDirty === false) {
-      footer = `Worktree ${worktreeSettings.name} has no changes and will be automatically removed.`;
+      footer += `\nWorktree ${worktreeSettings.name} has no changes and will be automatically removed.`;
     }
   }
 
   return (
     <StatsDisplay
+      key={isDirty === undefined ? 'checking' : String(isDirty)}
       title="Agent powering down. Goodbye!"
       duration={duration}
       footer={footer}

@@ -53,6 +53,7 @@ export async function setupWorktree(
       const hasChanges = await hasWorktreeChanges(worktreePath, baseSha.trim());
       if (!hasChanges) {
         try {
+          process.chdir(projectRoot);
           await cleanupWorktree(worktreePath, projectRoot);
           debugLogger.log(
             `Automatically cleaned up unmodified worktree: ${worktreePath}`,

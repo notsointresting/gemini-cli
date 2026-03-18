@@ -5,6 +5,7 @@
  */
 
 import * as path from 'node:path';
+import * as fs from 'node:fs/promises';
 import { execa } from 'execa';
 import { debugLogger } from './debugLogger.js';
 
@@ -14,9 +15,11 @@ export async function getProjectRootForWorktree(cwd: string): Promise<string> {
       cwd,
     });
     const gitCommonDir = stdout.trim();
-    const absoluteGitDir = path.resolve(cwd, gitCommonDir);
+    const absoluteGitDir = path.isAbsolute(gitCommonDir)
+      ? gitCommonDir
+      : path.resolve(cwd, gitCommonDir);
 
-    // The project root is the parent of the .git directory
+    // The project root is the parent of the .git directory/file
     return path.dirname(absoluteGitDir);
   } catch (e: unknown) {
     debugLogger.debug(
@@ -89,6 +92,12 @@ export async function cleanupWorktree(
   dirPath: string,
   projectRoot: string,
 ): Promise<void> {
+  try {
+    await fs.access(dirPath);
+  } catch {
+    return; // Worktree already gone
+  }
+
   let branchName: string | undefined;
 
   try {
