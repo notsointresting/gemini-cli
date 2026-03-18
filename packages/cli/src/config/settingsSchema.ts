@@ -1872,11 +1872,11 @@ const SETTINGS_SCHEMA = {
       },
       worktrees: {
         type: 'boolean',
-        label: 'Enable Git Worktrees Support',
+        label: 'Enable Git Worktrees',
         category: 'Experimental',
         requiresRestart: true,
         default: false,
-        description: 'Enable git worktrees support.',
+        description: 'Enable git worktrees.',
         showInDialog: true,
       },
       extensionManagement: {

@@ -436,7 +436,7 @@ describe('SettingsSchema', () => {
       expect(setting.default).toBe(false);
       expect(setting.requiresRestart).toBe(true);
       expect(setting.showInDialog).toBe(true);
-      expect(setting.description).toBe('Enable git worktrees support.');
+      expect(setting.description).toBe('Enable git worktrees.');
     });
 
     it('should have hooksConfig.notifications setting in schema', () => {

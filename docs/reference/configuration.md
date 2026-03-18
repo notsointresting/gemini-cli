@@ -1346,7 +1346,7 @@ their corresponding top-level category object in your `settings.json` file.
   - **Requires restart:** Yes
 
 - **`experimental.worktrees`** (boolean):
-  - **Description:** Enable git worktrees support.
+  - **Description:** Enable git worktrees.
   - **Default:** `false`
   - **Requires restart:** Yes
 
