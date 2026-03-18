@@ -6,6 +6,8 @@ working directories that each have their own files and branch while sharing the
 same repository history. This prevents changes in one session from colliding
 with another.
 
+Learn more about [session management](./session-management.md).
+
 > **Note:** This is a preview feature currently under active development. Your
 > feedback is invaluable as we refine this feature. If you have ideas,
 > suggestions, or encounter issues:
